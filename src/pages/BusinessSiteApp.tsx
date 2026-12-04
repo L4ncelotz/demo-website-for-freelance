@@ -2,11 +2,24 @@ import { useState } from "react";
 import {
   ArrowRight,
   Check,
-  Layers,
   Minus,
-  PackageCheck,
   Truck,
 } from "lucide-react";
+
+function KlongFlowMark({ className }: { className?: string }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 256 256"
+      fill="none"
+      aria-hidden="true"
+      className={className}
+    >
+      <path fill="currentColor" d="M52 44H72V212H32V64L52 44Z" />
+      <path fill="currentColor" d="M172 44H224L140 128L224 212H172L88 128L172 44Z" />
+    </svg>
+  );
+}
 import { Button } from "@/components/ui/button";
 import { Separator } from "@/components/ui/separator";
 import { cn } from "cn";
@@ -110,7 +123,7 @@ export function BusinessSiteApp() {
           <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-6">
             <div className="flex items-center gap-2.5">
               <div className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background">
-                <Layers className="size-4" strokeWidth={1.75} />
+                <KlongFlowMark className="size-5" />
               </div>
               <span className="text-base font-semibold tracking-tight">
                 KlongFlow
@@ -432,7 +445,7 @@ export function BusinessSiteApp() {
       {/* Quiet Footer */}
       <footer id="plans" className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-10 text-xs text-muted-foreground">
         <div className="flex items-center gap-2 text-foreground">
-          <PackageCheck className="size-4 text-primary" />
+          <KlongFlowMark className="size-4 text-primary" />
           <span className="font-semibold">KlongFlow</span>
           <span className="text-muted-foreground">
             • ระบบบริหารคลังสินค้าและจัดส่งสำหรับธุรกิจ SME
