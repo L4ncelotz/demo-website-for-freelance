@@ -1,16 +1,14 @@
-# Fastwork Web App Portfolio & 16:9 Cover Studio
+# Demo Websites for Freelance Portfolio
 
-Interactive Web Application demo showcase and 16:9 cover generator built with **Vite + React + TypeScript + Tailwind CSS v4 + shadcn/ui**.
+3 full-screen interactive Web Applications & Business Websites built with **Vite + React + TypeScript + Tailwind CSS v4 + shadcn/ui** — designed to be run live or captured as clean 16:9 portfolio screenshots.
 
-## Features
+## Included Full-Screen Web Apps
 
-- **4 Fastwork-Ready 16:9 Slides (`1280×720px` → Export `2560×1440px` @2x PNG):**
-  1. **Cover Hero Slide** — Headline, value proposition, Tech Stack badges, Dark/Light theme toggle, and live Admin UI preview.
-  2. **StockFlow Demo Slide** — Inventory & sales management admin panel replacing Excel (with real CSV export).
-  3. **Nara Studio Demo Slide** — Business booking & customer CRM web app (Desktop + Mobile view).
-  4. **Services & 5-Step Workflow Slide** — Clear service scope and transparent development process.
-- **Inline Cover Editor** — Customize freelancer/brand name, starting price, headline, and cover theme live before downloading.
-- **Live Interactive Demos** — Full-size interactive StockFlow (search, filter, Export CSV) and Nara Studio (live time-slot booking).
+1. **StockFlow (`#stockflow`)** — Warehouse, Inventory & Sales Admin Panel (replaces Excel, live stock adjustment, category filtering, search, real CSV export).
+2. **Nara Aesthetic Studio (`#nara`)** — Online Clinic Booking & Customer CRM Web App (appointment queue filtering, 1-click confirmation, interactive booking form).
+3. **KlongFlow (`#business`)** — Modern B2B SaaS / Business Landing Page with live dashboard preview card.
+
+> Tip: Press **`H`** (or click the eye icon at the bottom-right) to completely hide the floating demo switcher before taking clean 100% full-screen screenshots.
 
 ## Run Locally
 
