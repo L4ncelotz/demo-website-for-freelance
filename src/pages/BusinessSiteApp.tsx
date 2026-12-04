@@ -1,261 +1,445 @@
+import { useState } from "react";
 import {
   ArrowRight,
-  BarChart3,
-  CheckCircle2,
-  Database,
-  Globe,
+  Check,
   Layers,
-  Lock,
-  Play,
-  ShieldCheck,
-  Zap,
+  Minus,
+  PackageCheck,
+  Truck,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-  CardTitle,
-} from "@/components/ui/card";
-import { Progress } from "@/components/ui/progress";
 import { Separator } from "@/components/ui/separator";
+import { cn } from "cn";
 
-const FEATURES = [
+interface BranchStats {
+  id: string;
+  name: string;
+  code: string;
+  ordersToday: number;
+  packedPct: number;
+  accuracy: string;
+  leadTime: string;
+  shipments: {
+    id: string;
+    dest: string;
+    items: number;
+    carrier: string;
+    status: string;
+  }[];
+}
+
+const BRANCHES: BranchStats[] = [
   {
-    icon: Database,
-    title: "รวมข้อมูลทุกสาขาไว้ที่เดียว",
-    desc: "ซิงก์สต็อก คำสั่งซื้อ และเอกสารบัญชีแบบเรียลไทม์ ไม่ต้องส่งไฟล์ Excel ข้ามไปมาให้สับสน",
+    id: "bangna",
+    name: "คลังบางนา (ศูนย์หลัก)",
+    code: "BKK-01",
+    ordersToday: 214,
+    packedPct: 86,
+    accuracy: "99.7%",
+    leadTime: "18 นาที",
+    shipments: [
+      { id: "DO-8841", dest: "สาขาสยามพารากอน", items: 24, carrier: "รถห้องเย็น #02", status: "กำลังจัดส่ง" },
+      { id: "DO-8842", dest: "บจก. สยามเทรดดิ้ง", items: 120, carrier: "Flash Express", status: "แพ็กเสร็จแล้ว" },
+      { id: "DO-8843", dest: "สาขาเอกมัย", items: 16, carrier: "รถคลัง #05", status: "กำลังจัดของ" },
+    ],
   },
   {
-    icon: ShieldCheck,
-    title: "กำหนดสิทธิ์ทีมงานละเอียด",
-    desc: "แยกบทบาทผู้บริหาร แอดมิน และพนักงานคลัง พร้อมบันทึก Audit Log ทุกการแก้ไข",
+    id: "rangsit",
+    name: "คลังรังสิต (ภาคกลาง)",
+    code: "PTM-02",
+    ordersToday: 138,
+    packedPct: 92,
+    accuracy: "99.5%",
+    leadTime: "21 นาที",
+    shipments: [
+      { id: "DO-8901", dest: "ศูนย์กระจายสินค้าอยุธยา", items: 85, carrier: "J&T Cargo", status: "กำลังจัดส่ง" },
+      { id: "DO-8902", dest: "ร้านกาแฟอารีย์ โรสต์", items: 32, carrier: "รถคลัง #08", status: "แพ็กเสร็จแล้ว" },
+      { id: "DO-8903", dest: "คลังย่อยนนทบุรี", items: 48, carrier: "Kerry Sameday", status: "รอรับพัสดุ" },
+    ],
   },
   {
-    icon: Zap,
-    title: "เชื่อมต่อ API ภายนอกได้ทันที",
-    desc: "รองรับการเชื่อมต่อขนส่ง ระบบออกใบกำกับภาษี และการแจ้งเตือนอัตโนมัติผ่าน LINE OA",
+    id: "chiangmai",
+    name: "คลังเชียงใหม่ (ภาคเหนือ)",
+    code: "CNX-03",
+    ordersToday: 89,
+    packedPct: 79,
+    accuracy: "99.8%",
+    leadTime: "16 นาที",
+    shipments: [
+      { id: "DO-8951", dest: "สาขานิมมานฯ", items: 19, carrier: "รถคลัง #11", status: "กำลังจัดส่ง" },
+      { id: "DO-8952", dest: "โรงคั่วดอยช้าง", items: 60, carrier: "NTC ขนส่ง", status: "แพ็กเสร็จแล้ว" },
+      { id: "DO-8953", dest: "สาขาลำพูน", items: 28, carrier: "Flash Express", status: "กำลังจัดของ" },
+    ],
+  },
+];
+
+const COMPARISON_ROWS = [
+  {
+    topic: "การอัปเดตสต็อกหลายสาขา",
+    excel: "ส่งไฟล์ไปมา ข้อมูลทับกันและไม่เป็นปัจจุบัน",
+    klongflow: "ตัดสต็อกและซิงก์ทุกสาขาอัตโนมัติใน 1.2 วินาที",
+  },
+  {
+    topic: "การแจ้งเตือนสินค้าใกล้หมด",
+    excel: "ต้องไล่ตรวจเองทีละบรรทัด มักรู้เมื่อของหมดแล้ว",
+    klongflow: "แจ้งเตือนอัตโนมัติพร้อมออกใบสั่งซื้อ (PO) ได้ทันที",
+  },
+  {
+    topic: "สิทธิ์การเข้าถึงข้อมูลต้นทุน",
+    excel: "เปิดไฟล์ได้เหมือนกันหมด ควบคุมการแก้ไขยาก",
+    klongflow: "แยกสิทธิ์ผู้บริหาร แอดมิน และพนักงานคลังพร้อม Audit Log",
+  },
+  {
+    topic: "การใช้งานผ่านมือถือหน้างาน",
+    excel: "หน้าจอเล็ก เลื่อนตารางยาก กดผิดบ่อย",
+    klongflow: "ออกแบบ Responsive รองรับสแกนบาร์โค้ดและเช็กยอดผ่านมือถือ",
   },
 ];
 
 export function BusinessSiteApp() {
+  const [branchId, setBranchId] = useState<string>("bangna");
+  const activeBranch =
+    BRANCHES.find((b) => b.id === branchId) ?? BRANCHES[0];
+
   return (
     <div className="min-h-screen w-full bg-background text-foreground">
-      {/* Navigation */}
-      <header className="sticky top-0 z-20 border-b border-border bg-background/95 backdrop-blur">
-        <div className="mx-auto flex h-16 max-w-[1280px] items-center justify-between px-6">
-          <div className="flex items-center gap-2.5">
-            <div className="flex size-8 items-center justify-center rounded-lg bg-primary text-primary-foreground">
-              <Layers className="size-4" />
-            </div>
-            <span className="font-heading text-base font-extrabold tracking-tight">
-              KlongFlow
-            </span>
-          </div>
-
-          <nav className="hidden items-center gap-6 text-sm font-medium text-muted-foreground md:flex">
-            <a href="#features" className="transition-colors hover:text-foreground">
-              ความสามารถระบบ
-            </a>
-            <a href="#solutions" className="transition-colors hover:text-foreground">
-              โซลูชันธุรกิจ
-            </a>
-            <a href="#pricing" className="transition-colors hover:text-foreground">
-              แพ็กเกจราคา
-            </a>
-            <a href="#contact" className="transition-colors hover:text-foreground">
-              ติดต่อทีมงาน
-            </a>
-          </nav>
-
-          <div className="flex items-center gap-2">
-            <Button variant="ghost" size="sm">
-              เข้าสู่ระบบ
-            </Button>
-            <Button size="sm">
-              ทดลองใช้ฟรี 14 วัน
-              <ArrowRight data-icon="inline-end" />
-            </Button>
-          </div>
-        </div>
-      </header>
-
-      {/* Hero Section */}
-      <section className="mx-auto grid max-w-[1280px] grid-cols-1 items-center gap-12 px-6 py-14 lg:grid-cols-12 lg:py-20">
-        {/* Left Copy */}
-        <div className="flex flex-col gap-6 lg:col-span-6">
-          <Badge variant="secondary" className="w-fit gap-1.5 px-3 py-1">
-            <Globe className="size-3.5 text-primary" />
-            แพลตฟอร์มบริหารคลังและออเดอร์สำหรับธุรกิจ SME ไทย
-          </Badge>
-
-          <div className="flex flex-col gap-3">
-            <h1 className="font-heading text-4xl leading-[1.16] font-extrabold tracking-tight sm:text-5xl">
-              บริหารสต็อก ออเดอร์ และยอดขาย ครบจบในหน้าเดียว
-            </h1>
-            <p className="max-w-xl text-base leading-relaxed text-muted-foreground">
-              เปลี่ยนงานเอกสารที่ซ้ำซ้อนให้เป็นระบบอัตโนมัติ ติดตามสินค้าคงเหลือทุกสาขาแบบเรียลไทม์
-              ใช้งานง่ายทั้งบนคอมพิวเตอร์และมือถือของทีมงาน
-            </p>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-3">
-            <Button size="lg">
-              เริ่มใช้งานฟรีวันนี้
-              <ArrowRight data-icon="inline-end" />
-            </Button>
-            <Button size="lg" variant="outline">
-              <Play data-icon="inline-start" />
-              ดูตัวอย่างการทำงาน
-            </Button>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-5 pt-2 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-primary" />
-              ไม่ต้องผูกบัตรเครดิต
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-primary" />
-              นำเข้าข้อมูลจาก Excel ได้ทันที
-            </span>
-            <span className="flex items-center gap-1.5">
-              <CheckCircle2 className="size-4 text-primary" />
-              ทีมซัพพอร์ตคนไทยดูแลตลอด
-            </span>
-          </div>
-        </div>
-
-        {/* Right Live Product Preview */}
-        <div className="lg:col-span-6">
-          <Card className="overflow-hidden border-border shadow-xl">
-            <div className="flex items-center justify-between border-b border-border bg-muted/40 px-4 py-2.5">
-              <div className="flex items-center gap-1.5">
-                <span className="size-2.5 rounded-full bg-muted-foreground/30" />
-                <span className="size-2.5 rounded-full bg-muted-foreground/30" />
-                <span className="size-2.5 rounded-full bg-muted-foreground/30" />
+      {/* Dark Architectural Hero Band */}
+      <div className="dark bg-background text-foreground">
+        {/* Quiet Navigation */}
+        <header className="border-b border-border/80">
+          <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between px-6">
+            <div className="flex items-center gap-2.5">
+              <div className="flex size-8 items-center justify-center rounded-lg bg-foreground text-background">
+                <Layers className="size-4" strokeWidth={1.75} />
               </div>
-              <span className="flex items-center gap-1.5 font-mono text-[11px] text-muted-foreground">
-                <Lock className="size-3" />
-                app.klongflow.co.th/dashboard
+              <span className="text-base font-semibold tracking-tight">
+                KlongFlow
               </span>
-              <Badge variant="outline" className="text-[10px]">
-                Live Sync
-              </Badge>
             </div>
 
-            <CardContent className="flex flex-col gap-4 p-5">
-              <div className="grid grid-cols-3 gap-3">
-                <div className="rounded-lg border border-border bg-muted/25 p-3">
-                  <span className="text-[11px] text-muted-foreground">
-                    ยอดขายวันนี้
-                  </span>
-                  <div className="mt-1 font-mono text-lg font-bold tabular-nums">
-                    ฿128,400
-                  </div>
-                  <span className="text-[11px] font-medium text-primary">
-                    +24.2%
+            <nav
+              aria-label="เมนูเว็บไซต์"
+              className="hidden items-center gap-7 text-sm text-muted-foreground md:flex"
+            >
+              <a href="#compare" className="transition-colors hover:text-foreground">
+                เปรียบเทียบกับ Excel
+              </a>
+              <a href="#architecture" className="transition-colors hover:text-foreground">
+                โครงสร้างระบบ
+              </a>
+              <a href="#plans" className="transition-colors hover:text-foreground">
+                แพ็กเกจองค์กร
+              </a>
+            </nav>
+
+            <div className="flex items-center gap-4">
+              <a
+                href="#plans"
+                className="hidden text-sm text-muted-foreground transition-colors hover:text-foreground sm:inline"
+              >
+                เข้าสู่ระบบ
+              </a>
+              <Button size="sm">
+                ขอทดลองใช้ฟรี
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        {/* Hero Composition */}
+        <section className="mx-auto grid max-w-[1320px] grid-cols-1 items-center gap-12 px-6 py-16 lg:grid-cols-12 lg:py-20">
+          {/* Left Copy (5 cols) */}
+          <div className="flex flex-col gap-6 lg:col-span-5">
+            <div className="flex flex-col gap-4">
+              <h1 className="text-4xl leading-[1.2] font-semibold tracking-tight sm:text-[42px]">
+                ระบบคลังสินค้าและจัดส่งสำหรับธุรกิจที่มีหลายสาขา
+              </h1>
+              <p className="text-base leading-relaxed text-muted-foreground">
+                รวมยอดสต็อก ใบจัดส่ง และการตัดรอบขนส่งทุกสาขาไว้ในหน้าจอเดียว
+                ลดเวลาปิดยอดรายวันและนำเข้าข้อมูลเดิมจาก Excel ได้ทันที
+              </p>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              <Button size="lg">
+                เริ่มทดลองใช้ฟรี 14 วัน
+                <ArrowRight data-icon="inline-end" />
+              </Button>
+              <Button size="lg" variant="outline">
+                นัดสาธิตระบบ 15 นาที
+              </Button>
+            </div>
+
+            <Separator className="my-1" />
+
+            <div className="grid grid-cols-3 gap-4 text-xs">
+              <div className="flex flex-col gap-0.5">
+                <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
+                  50,000+
+                </span>
+                <span className="text-muted-foreground">SKU ต่อคลัง</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
+                  1.2 วินาที
+                </span>
+                <span className="text-muted-foreground">ซิงก์ข้ามสาขา</span>
+              </div>
+              <div className="flex flex-col gap-0.5">
+                <span className="font-mono text-lg font-semibold tabular-nums text-foreground">
+                  CSV / API
+                </span>
+                <span className="text-muted-foreground">เชื่อมบัญชี-ขนส่ง</span>
+              </div>
+            </div>
+          </div>
+
+          {/* Right Moment: Interactive Multi-Branch Control Frame (7 cols) */}
+          <div className="lg:col-span-7">
+            <div className="overflow-hidden rounded-2xl border border-border bg-card shadow-2xl">
+              {/* Frame Header + Branch Switcher */}
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-border bg-muted/30 px-5 py-3.5">
+                <div className="flex items-center gap-2">
+                  <span className="size-2 rounded-full bg-primary" />
+                  <span className="font-mono text-xs font-medium text-foreground">
+                    Live Dispatch Control
                   </span>
                 </div>
-                <div className="rounded-lg border border-border bg-muted/25 p-3">
-                  <span className="text-[11px] text-muted-foreground">
-                    พัสดุรอจัดส่ง
+
+                <div className="flex items-center gap-1 rounded-lg border border-border bg-background/60 p-0.5">
+                  {BRANCHES.map((b) => (
+                    <button
+                      key={b.id}
+                      type="button"
+                      onClick={() => setBranchId(b.id)}
+                      className={cn(
+                        "rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
+                        branchId === b.id
+                          ? "bg-primary text-primary-foreground"
+                          : "text-muted-foreground hover:text-foreground"
+                      )}
+                    >
+                      {b.code}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Branch Live Metrics */}
+              <div className="grid grid-cols-3 divide-x divide-border border-b border-border">
+                <div className="flex flex-col gap-0.5 p-4">
+                  <span className="text-xs text-muted-foreground">
+                    {activeBranch.name}
                   </span>
-                  <div className="mt-1 font-mono text-lg font-bold tabular-nums">
-                    42 กล่อง
-                  </div>
-                  <span className="text-[11px] text-muted-foreground">
-                    ตัดรอบ 15:00 น.
+                  <span className="font-mono text-xl font-semibold tabular-nums">
+                    {activeBranch.ordersToday} ออเดอร์
                   </span>
                 </div>
-                <div className="rounded-lg border border-border bg-muted/25 p-3">
-                  <span className="text-[11px] text-muted-foreground">
+                <div className="flex flex-col gap-0.5 p-4">
+                  <span className="text-xs text-muted-foreground">
                     ความแม่นยำสต็อก
                   </span>
-                  <div className="mt-1 font-mono text-lg font-bold tabular-nums">
-                    99.6%
-                  </div>
-                  <span className="text-[11px] text-muted-foreground">
-                    3 สาขาซิงก์แล้ว
+                  <span className="font-mono text-xl font-semibold tabular-nums text-primary">
+                    {activeBranch.accuracy}
+                  </span>
+                </div>
+                <div className="flex flex-col gap-0.5 p-4">
+                  <span className="text-xs text-muted-foreground">
+                    เวลาจัดของเฉลี่ย
+                  </span>
+                  <span className="font-mono text-xl font-semibold tabular-nums">
+                    {activeBranch.leadTime}
                   </span>
                 </div>
               </div>
 
-              <div className="rounded-xl border border-border bg-card p-4">
-                <div className="mb-3 flex items-center justify-between">
-                  <div className="flex items-center gap-2">
-                    <BarChart3 className="size-4 text-primary" />
-                    <span className="text-xs font-semibold">
-                      ปริมาณคำสั่งซื้อรายช่องทาง
+              {/* SVG Route Diagram + Live Dispatch Feed */}
+              <div className="flex flex-col gap-4 p-5">
+                {/* Hub-to-Branch SVG Diagram */}
+                <div className="rounded-xl border border-border bg-background/50 p-4">
+                  <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+                    <span>สถานะการเชื่อมต่อคลังและขนส่ง</span>
+                    <span className="font-mono text-foreground">
+                      แพ็กแล้ว {activeBranch.packedPct}% ของรอบบ่าย
                     </span>
                   </div>
-                  <Badge variant="secondary" className="font-mono text-[10px]">
-                    Q4 2026
-                  </Badge>
+                  <svg
+                    viewBox="0 0 560 76"
+                    className="h-16 w-full"
+                    role="img"
+                    aria-label="แผนผังการซิงก์ข้อมูลระหว่างคลังหลักและขนส่ง"
+                  >
+                    {/* Connecting lines */}
+                    <line
+                      x1="120"
+                      y1="38"
+                      x2="280"
+                      y2="38"
+                      stroke="var(--primary)"
+                      strokeWidth="1.5"
+                      strokeDasharray="4 4"
+                    />
+                    <line
+                      x1="280"
+                      y1="38"
+                      x2="440"
+                      y2="38"
+                      stroke="var(--border)"
+                      strokeWidth="1.5"
+                    />
+                    {/* Node 1: Branch */}
+                    <rect
+                      x="12"
+                      y="18"
+                      width="116"
+                      height="40"
+                      rx="8"
+                      fill="var(--card)"
+                      stroke="var(--primary)"
+                      strokeWidth="1.25"
+                    />
+                    <text
+                      x="70"
+                      y="42"
+                      textAnchor="middle"
+                      fill="var(--foreground)"
+                      fontSize="11"
+                      fontFamily="var(--font-mono)"
+                    >
+                      {activeBranch.code} Hub
+                    </text>
+
+                    {/* Node 2: Sync Core */}
+                    <rect
+                      x="216"
+                      y="18"
+                      width="128"
+                      height="40"
+                      rx="8"
+                      fill="var(--secondary)"
+                      stroke="var(--border)"
+                      strokeWidth="1.25"
+                    />
+                    <text
+                      x="280"
+                      y="42"
+                      textAnchor="middle"
+                      fill="var(--foreground)"
+                      fontSize="11"
+                      fontFamily="var(--font-sans)"
+                    >
+                      PostgreSQL Sync
+                    </text>
+
+                    {/* Node 3: Carrier */}
+                    <rect
+                      x="432"
+                      y="18"
+                      width="116"
+                      height="40"
+                      rx="8"
+                      fill="var(--card)"
+                      stroke="var(--border)"
+                      strokeWidth="1.25"
+                    />
+                    <text
+                      x="490"
+                      y="42"
+                      textAnchor="middle"
+                      fill="var(--muted-foreground)"
+                      fontSize="11"
+                      fontFamily="var(--font-sans)"
+                    >
+                      ขนส่ง / LINE OA
+                    </text>
+                  </svg>
                 </div>
-                <div className="flex flex-col gap-3">
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between text-xs">
-                      <span>เว็บไซต์หน้าร้าน (Direct Web)</span>
-                      <span className="font-mono font-medium">54%</span>
+
+                {/* Live Dispatch Rows */}
+                <div className="flex flex-col divide-y divide-border rounded-xl border border-border bg-background/40">
+                  {activeBranch.shipments.map((s) => (
+                    <div
+                      key={s.id}
+                      className="flex items-center justify-between gap-3 px-4 py-2.5 text-xs"
+                    >
+                      <div className="flex items-center gap-3">
+                        <span className="font-mono text-muted-foreground">
+                          {s.id}
+                        </span>
+                        <span className="font-medium text-foreground">
+                          {s.dest}
+                        </span>
+                      </div>
+                      <div className="flex items-center gap-4">
+                        <span className="hidden font-mono text-muted-foreground sm:inline">
+                          {s.items} ชิ้น • {s.carrier}
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 font-medium text-primary">
+                          <Truck className="size-3.5" />
+                          {s.status}
+                        </span>
+                      </div>
                     </div>
-                    <Progress value={54} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between text-xs">
-                      <span>LINE OA & แชทปิดการขาย</span>
-                      <span className="font-mono font-medium">31%</span>
-                    </div>
-                    <Progress value={31} />
-                  </div>
-                  <div className="flex flex-col gap-1">
-                    <div className="flex justify-between text-xs">
-                      <span>ตัวแทนจำหน่าย / B2B</span>
-                      <span className="font-mono font-medium">15%</span>
-                    </div>
-                    <Progress value={15} />
-                  </div>
+                  ))}
                 </div>
               </div>
-            </CardContent>
-          </Card>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      {/* Light Content Band: Excel vs KlongFlow Comparison */}
+      <section id="compare" className="mx-auto max-w-[1320px] px-6 py-20">
+        <div className="mb-10 flex flex-col gap-2">
+          <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">
+            ทำไมทีมคลังและฝ่ายขายจึงย้ายจาก Excel มาใช้ระบบกลาง
+          </h2>
+          <p className="max-w-2xl text-sm text-muted-foreground">
+            เปรียบเทียบการทำงานจริงในแต่ละวันระหว่างไฟล์สเปรดชีตเดิมกับระบบจัดการคลังแบบเรียลไทม์
+          </p>
+        </div>
+
+        <div className="overflow-hidden rounded-xl border border-border bg-card">
+          <div className="grid grid-cols-1 border-b border-border bg-muted/40 px-6 py-3.5 text-xs font-medium text-muted-foreground md:grid-cols-12">
+            <span className="md:col-span-3">หัวข้อการทำงาน</span>
+            <span className="md:col-span-4">จัดการด้วย Excel เดิม</span>
+            <span className="text-foreground md:col-span-5">ระบบ KlongFlow</span>
+          </div>
+          <div className="divide-y divide-border">
+            {COMPARISON_ROWS.map((row) => (
+              <div
+                key={row.topic}
+                className="grid grid-cols-1 gap-3 px-6 py-4 text-sm md:grid-cols-12 md:items-center"
+              >
+                <span className="font-medium md:col-span-3">{row.topic}</span>
+                <span className="flex items-start gap-2 text-muted-foreground md:col-span-4">
+                  <Minus className="mt-1 size-3.5 shrink-0" />
+                  <span>{row.excel}</span>
+                </span>
+                <span className="flex items-start gap-2 font-medium text-foreground md:col-span-5">
+                  <Check className="mt-1 size-4 shrink-0 text-primary" />
+                  <span>{row.klongflow}</span>
+                </span>
+              </div>
+            ))}
+          </div>
         </div>
       </section>
 
       <Separator />
 
-      {/* Features Section */}
-      <section id="features" className="mx-auto max-w-[1280px] px-6 py-14">
-        <div className="mb-8 flex flex-col gap-2">
-          <h2 className="font-heading text-2xl font-bold tracking-tight">
-            ออกแบบมาเพื่อลดเวลาทำงานหลังบ้านของทีมคุณ
-          </h2>
-          <p className="text-sm text-muted-foreground">
-            ฟีเจอร์หลักที่ธุรกิจเติบโตเร็วเลือกใช้ตั้งแต่เริ่มต้น
-          </p>
+      {/* Quiet Footer */}
+      <footer id="plans" className="mx-auto flex max-w-[1320px] flex-wrap items-center justify-between gap-4 px-6 py-10 text-xs text-muted-foreground">
+        <div className="flex items-center gap-2 text-foreground">
+          <PackageCheck className="size-4 text-primary" />
+          <span className="font-semibold">KlongFlow</span>
+          <span className="text-muted-foreground">
+            • ระบบบริหารคลังสินค้าและจัดส่งสำหรับธุรกิจ SME
+          </span>
         </div>
-
-        <div className="grid grid-cols-1 gap-5 md:grid-cols-3">
-          {FEATURES.map((item) => {
-            const Icon = item.icon;
-            return (
-              <Card key={item.title}>
-                <CardHeader>
-                  <div className="mb-2 flex size-10 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                    <Icon className="size-5" />
-                  </div>
-                  <CardTitle className="text-base">{item.title}</CardTitle>
-                  <CardDescription className="leading-relaxed">
-                    {item.desc}
-                  </CardDescription>
-                </CardHeader>
-              </Card>
-            );
-          })}
-        </div>
-      </section>
+        <span>สาทร, กรุงเทพมหานคร • contact@klongflow.example</span>
+      </footer>
     </div>
   );
 }
